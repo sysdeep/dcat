@@ -1,7 +1,7 @@
 from tkinter import ttk
 
 from .db_info_frame import DBInfoFrame
-from .volume_info_frame import VInfo
+from .volume_info_frame import VolumeInfoFrame
 from .file_info_frame import FInfo
 
 from app.storage import get_storage
@@ -21,7 +21,7 @@ class InfoFrame(ttk.Frame):
         self.__db_info_frame.pack(side="top", fill="x")
 
         # volume info -------------------------------------
-        self.__volume_info_frame = VInfo(self, width=600)
+        self.__volume_info_frame = VolumeInfoFrame(self, width=600)
         self.__volume_info_frame.pack(side="top", fill="x", ipadx=5, ipady=5)
 
         # file info ---------------------------------------

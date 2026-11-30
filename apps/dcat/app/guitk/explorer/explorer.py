@@ -7,7 +7,9 @@ from app.lib.user_settings import UserSettings
 from .volumes_list import VolumesList
 from .DBList import DBList
 from .FList import FList
+
 # from .info_frame import InfoFrame
+from .info_frame.volume_info_frame_bottom import VolumeInfoFrameBottom
 
 
 class Explorer(tkinter.Frame):
@@ -35,6 +37,8 @@ class Explorer(tkinter.Frame):
         # NOTE: при использовании скачет... больше вредит чем помогает
         # self.__info_frame = InfoFrame(self, width=500, height=500)
         # self.__info_frame.pack(side="right", expand=False, fill="both")
+        self._volume_info = VolumeInfoFrameBottom(parent=self, storage=self._storage)
+        self._volume_info.pack(side="bottom", expand=False, fill="x")
 
         # files -------------------------------------------
         self.__f_list = FList(self)
@@ -54,6 +58,7 @@ class Explorer(tkinter.Frame):
         self.__f_list.clear()  # очистка списка файлов
         # self.__info_frame.drop_volume()  # сброс информации о томе
         self.v_list.reload_volumes()  # обновление списка томов
+        self._volume_info.drop_info()
 
     # volume actions ----------------------------------------------------------
     def __on_volume_selected(self, vnode):
@@ -63,6 +68,7 @@ class Explorer(tkinter.Frame):
         self.__f_list.show_volume(self.current_vnode)  # обновляем список файлов
         # self.__info_frame.update_volume(vnode)  # обновляем инфо о томе
         # self.__info_frame.drop_file()  # т.к. том новый - файлов нет
+        self._volume_info.update_info(self.current_vnode)
 
     def __on_volume_do_remove(self, volume_uuid):
         """запрос на удаление тома"""
