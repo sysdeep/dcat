@@ -73,14 +73,16 @@ const INIT_DB_SQL = `
 
 
 	CREATE INDEX IF NOT EXISTS idx_files_volume_parent ON files(volume_id, parent_id);
+
+
+	CREATE TABLE IF NOT EXISTS "system" (
+        "key"       VARCHAR(64) PRIMARY KEY,
+        "value"     VARCHAR(64)
+    ) WITHOUT ROWID;
 `
 
 // TODO
 const SYSTEM_SQL = `
 
-CREATE TABLE "system" (
-        "id"        INTEGER PRIMARY KEY AUTOINCREMENT,
-        "key"       VARCHAR(64),
-        "value"     VARCHAR(64)
-    );
+
 	`

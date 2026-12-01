@@ -65,6 +65,10 @@ func (m *MVSv2) GetFiles(filter FilesFilter) ([]DBFile, error) {
 		result = append(result, model)
 
 	}
+
+	if err = rows.Err(); err != nil {
+		return result, nil
+	}
 	return result, nil
 }
 

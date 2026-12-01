@@ -26,9 +26,9 @@ type DBFile struct {
 	Rights      int
 	SOwner      string
 	SGroup      string
-	CTime       int
-	ATime       int
-	MTime       int
+	CTime       time.Time
+	ATime       time.Time
+	MTime       time.Time
 	Category    int
 	Description string
 	Size        int

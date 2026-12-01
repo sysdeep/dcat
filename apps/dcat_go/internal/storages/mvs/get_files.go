@@ -1,6 +1,9 @@
 package mvs
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 type FilesFilter struct {
 	WhereVolumeID string
@@ -35,7 +38,7 @@ func (m *MVS) GetFiles(filter FilesFilter) ([]DBFile, error) {
 
 	query := `
 		SELECT 
-			id, volume_id, uuid, parent_id, name, type
+			id, volume_id, uuid, parent_id, name, type, size, ctime, atime, mtime
 		FROM files
 	`
 
@@ -71,7 +74,13 @@ func (m *MVS) GetFiles(filter FilesFilter) ([]DBFile, error) {
 		// var created sql.NullTime
 		// var updated sql.NullTime
 
-		err := rows.Scan(&model.ID, &model.VolumeID, &model.UUID, &model.ParentID, &model.Name, &model.FType)
+		var ctime float64
+		var atime float64
+		var mtime float64
+
+		err := rows.Scan(&model.ID, &model.VolumeID, &model.UUID, &model.ParentID, &model.Name, &model.FType,
+			&model.Size,
+			&ctime, &atime, &mtime)
 		if err != nil {
 			return result, err
 		}
@@ -83,6 +92,10 @@ func (m *MVS) GetFiles(filter FilesFilter) ([]DBFile, error) {
 		// if updated.Valid {
 		// 	model.Updated = updated.Time
 		// }
+
+		model.CTime = time.Unix(int64(ctime), 0)
+		model.ATime = time.Unix(int64(ctime), 0)
+		model.MTime = time.Unix(int64(ctime), 0)
 
 		result = append(result, model)
 

@@ -35,5 +35,8 @@ func (m *MVSv2) GetVolumes() ([]DBVolume, error) {
 		result = append(result, model)
 
 	}
+	if err = rows.Err(); err != nil {
+		return result, nil
+	}
 	return result, nil
 }
