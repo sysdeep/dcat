@@ -5,6 +5,7 @@ import (
 	"dcat/internal/storages/mvsv2"
 	"fmt"
 	"log/slog"
+	"time"
 )
 
 func convert(oldStorage *mvs.MVS, newStorage *mvsv2.MVSv2, log *slog.Logger) error {
@@ -22,7 +23,6 @@ func convert(oldStorage *mvs.MVS, newStorage *mvsv2.MVSv2, log *slog.Logger) err
 		}
 	}
 
-	// TODO
 	err = convertSystem(oldStorage, newStorage, log)
 
 	return err
@@ -71,7 +71,6 @@ func oldFileNew(fr mvs.DBFile, volID int64, idMap map[string]int) mvsv2.DBFile {
 	// NOTE: if not exists - 0
 	parentID := idMap[fr.ParentID]
 
-	fmt.Println(fr.Size, int64(fr.Size))
 	return mvsv2.DBFile{
 		ID:       int64(recordID),
 		ParentID: int64(parentID),
@@ -97,7 +96,32 @@ func oldVolume2New(vol mvs.DBVolume) mvsv2.DBVolume {
 
 func convertSystem(oldStorage *mvs.MVS, newStorage *mvsv2.MVSv2, log *slog.Logger) error {
 	log.Info("=> transfer system...")
-	return nil
+
+	sysMap, err := oldStorage.GetSystem()
+	if err != nil {
+		return err
+	}
+
+	payload := mvsv2.DBSystem{
+		Version: mvsv2.VERSION,
+	}
+
+	if description, ok := sysMap["description"]; ok {
+		payload.Description = description
+	}
+
+	if created, ok := sysMap["created"]; ok {
+		value, err := time.Parse(time.DateTime, created)
+		if err != nil {
+			log.Warn("unable parse created date, using now")
+			payload.Created = time.Now()
+		} else {
+			payload.Created = value
+		}
+	}
+
+	return newStorage.SetSystem(payload)
+
 }
 
 var volumeTypesMap map[string]int = map[string]int{

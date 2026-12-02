@@ -86,7 +86,9 @@ func (m *MVSv2) SetSystem(data DBSystem) error {
 
 	// Компилируем SQL-запрос один раз для всей пачки
 	query := `
-		INSERT INTO system(key, value) VALUES(?,?)
+		UPDATE system
+		SET value = ?
+		WHERE key = ?
 	`
 	stmt, err := tx.Prepare(query)
 	if err != nil {
@@ -95,23 +97,23 @@ func (m *MVSv2) SetSystem(data DBSystem) error {
 	defer stmt.Close()
 
 	if current.Version != data.Version {
-		if _, err := stmt.Exec(SYSTEM_KEY_VERSION, data.Version); err != nil {
+		if _, err := stmt.Exec(data.Version, SYSTEM_KEY_VERSION); err != nil {
 			return err
 		}
 	}
 
 	if current.Created != data.Created {
-		if _, err := stmt.Exec(SYSTEM_KEY_CREATED, data.Created.Format(time.RFC3339)); err != nil {
+		if _, err := stmt.Exec(m.formatSystemDate(data.Created), SYSTEM_KEY_CREATED); err != nil {
 			return err
 		}
 	}
 
-	if _, err := stmt.Exec(SYSTEM_KEY_UPDATED, time.Now().Format(time.RFC3339)); err != nil {
+	if _, err := stmt.Exec(m.formatSystemDate(time.Now()), SYSTEM_KEY_UPDATED); err != nil {
 		return err
 	}
 
 	if current.Description != data.Description {
-		if _, err := stmt.Exec(SYSTEM_KEY_DESCRIPTION, data.Description); err != nil {
+		if _, err := stmt.Exec(data.Description, SYSTEM_KEY_DESCRIPTION); err != nil {
 			return err
 		}
 	}
@@ -123,4 +125,67 @@ func (m *MVSv2) SetSystem(data DBSystem) error {
 
 	return nil
 
+}
+
+func (m *MVSv2) seedSystem() error {
+
+	/*
+	   INSERT INTO system (key, value)
+	   	VALUES
+	   		('version', '4'),
+	   		('created', '4'),
+	   		('updated', '4'),
+	   		('description', '')
+	   	ON CONFLICT(key) DO NOTHING;
+	*/
+
+	// start transaction
+	tx, err := m.db.Begin()
+	if err != nil {
+		return fmt.Errorf("ошибка старта транзакции: %w", err)
+	}
+
+	// Гарантируем откат, если возникнет ошибка до Commit()
+	defer tx.Rollback()
+
+	// Компилируем SQL-запрос один раз для всей пачки
+	query := `
+		INSERT INTO system(key, value) 
+		VALUES (?,?)
+		ON CONFLICT(key) DO NOTHING;
+	`
+	stmt, err := tx.Prepare(query)
+	if err != nil {
+		return fmt.Errorf("ошибка подготовки запроса: %w", err)
+	}
+	defer stmt.Close()
+
+	if _, err := stmt.Exec(SYSTEM_KEY_VERSION, VERSION); err != nil {
+		return err
+	}
+
+	now := m.formatSystemDate(time.Now())
+	if _, err := stmt.Exec(SYSTEM_KEY_CREATED, now); err != nil {
+		return err
+	}
+
+	if _, err := stmt.Exec(SYSTEM_KEY_UPDATED, now); err != nil {
+		return err
+	}
+
+	if _, err := stmt.Exec(SYSTEM_KEY_DESCRIPTION, ""); err != nil {
+		return err
+	}
+
+	// Фиксируем все изменения разом
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("ошибка коммита транзакции: %w", err)
+	}
+
+	return nil
+
+}
+
+func (m *MVSv2) formatSystemDate(t time.Time) string {
+	return t.Format(time.RFC3339)
 }

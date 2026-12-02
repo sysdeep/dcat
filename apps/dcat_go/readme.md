@@ -6,6 +6,10 @@
 
 ## Apps
 
+- dcat_pro - GioUI + bssv2
+- mvsv1_to_mvsv2 - convertor cli sqlite -> sqlite
+- dcat_next - GioUI + mvsv2
+
 ### dcat_pro
 
 Вариант на GioUI с использованием базы BSSv2

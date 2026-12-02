@@ -6,6 +6,7 @@ import (
 	"dcat/internal/storages/mvsv2"
 	"flag"
 	"fmt"
+	"os"
 	"time"
 )
 
@@ -47,6 +48,14 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	// info
+	m1Stat, _ := os.Stat(mvsv1DBPath)
+	m2Stat, _ := os.Stat(mvsv2DBPath)
+
+	log.Info(fmt.Sprintf("size %s = %d", mvsv1DBPath, m1Stat.Size()))
+	log.Info(fmt.Sprintf("size %s = %d", mvsv2DBPath, m2Stat.Size()))
+
 	log.Info(fmt.Sprintf("ok - elapsed: %s", time.Since(convertStart).String()))
 
 }

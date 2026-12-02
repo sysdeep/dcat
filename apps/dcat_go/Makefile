@@ -30,10 +30,13 @@ run-pro-sqlite:
 	go run ./cmd/dcat_pro_sqlite/ --scan-path /tmp/ --target-path /tmp/pro.sqlite -name pro
 
 
+# next app --------------------------------------------------------------------
 # sqlite
 run-mvs-convertor:
 	go run ./cmd/mvsv1_to_mvsv2/ --mvsv1-path=/home/igor/1.dcat --mvsv2-path=/tmp/converted.dcat2
 
+run-next:
+	go run ./cmd/dcat_next --storage ~/converted.dcat2
 
 # utils -----------------------------------------------------------------------
 make icons:

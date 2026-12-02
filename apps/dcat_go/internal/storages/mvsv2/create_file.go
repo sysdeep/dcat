@@ -19,7 +19,7 @@ func (m *MVSv2) CreateFile(f DBFile) (int64, error) {
 		f.VolumeID,
 		f.Name,
 		f.FType,
-		f.CTime,
+		f.CTime.Unix(),
 		f.Size,
 	).Scan(&newID)
 

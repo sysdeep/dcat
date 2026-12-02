@@ -23,7 +23,7 @@ func (m *MVSv2) CreateVolume(vol DBVolume) (int64, error) {
 		query,
 		vol.Name,
 		vol.ScanPath,
-		vol.Created,
+		vol.Created.Unix(),
 		vol.VType,
 		desc,
 	).Scan(&newID)

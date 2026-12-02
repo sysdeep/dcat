@@ -33,7 +33,7 @@ func (m *MVSv2) InsertManyMaker(files <-chan DBFile) error {
 			f.VolumeID,
 			f.Name,
 			f.FType,
-			f.CTime,
+			f.CTime.Unix(),
 			f.Size,
 		); err != nil {
 			batchError = err
@@ -82,7 +82,7 @@ func (m *MVSv2) InsertMany(files []DBFile) error {
 			f.VolumeID,
 			f.Name,
 			f.FType,
-			f.CTime,
+			f.CTime.Unix(),
 			f.Size,
 		); err != nil {
 			batchError = err

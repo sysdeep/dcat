@@ -1,19 +1,23 @@
 package mvsv2
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 type FilesFilter struct {
 	WhereVolumeID string
 	WhereParentID string
 }
 
+// TODO: возможно и не нужно...
 func (m *MVSv2) GetFiles(filter FilesFilter) ([]DBFile, error) {
 
 	result := []DBFile{}
 
 	query := `
 		SELECT 
-			id, volume_id, parent_id, name, type
+			id, volume_id, parent_id, name, type, size, ctime
 		FROM files
 	`
 
@@ -46,21 +50,14 @@ func (m *MVSv2) GetFiles(filter FilesFilter) ([]DBFile, error) {
 	for rows.Next() {
 		var model DBFile
 
-		// var created sql.NullTime
-		// var updated sql.NullTime
+		var ctime int64 // timestamp
 
-		err := rows.Scan(&model.ID, &model.VolumeID, &model.ParentID, &model.Name, &model.FType)
+		err := rows.Scan(&model.ID, &model.VolumeID, &model.ParentID, &model.Name, &model.FType, &model.Size, &ctime)
 		if err != nil {
 			return result, err
 		}
 
-		// if created.Valid {
-		// 	model.Created = created.Time
-		// }
-
-		// if updated.Valid {
-		// 	model.Updated = updated.Time
-		// }
+		model.CTime = time.Unix(ctime, 0)
 
 		result = append(result, model)
 
@@ -72,52 +69,42 @@ func (m *MVSv2) GetFiles(filter FilesFilter) ([]DBFile, error) {
 	return result, nil
 }
 
-// func (m *MVS) GetVolumeFiles(volumeID string) {
-// 	/*
-// 			CREATE TABLE "files" (
-// 		        "id"            INTEGER PRIMARY KEY AUTOINCREMENT,
-// 		        "volume_id"     INTEGER NOT NULL,
-// 		        "uuid"          VARCHAR(64),
-// 		        "parent_id"     VARCHAR(64),
-// 		        "name"          VARCHAR(64) NOT NULL,
-// 		        "type"          INTEGER NOT NULL,
-// 		        "rights"        INTEGER,
-// 		        "sowner"        VARCHAR(64),
-// 		        "sgroup"        VARCHAR(64),
-// 		        "ctime"         INTEGER,
-// 		        "atime"         INTEGER,
-// 		        "mtime"         INTEGER,
-// 		        "category"      INTEGER,
-// 		        "description"   TEXT,
-// 		        "size"          INTEGER
+func (m *MVSv2) GetVolumeFiles(volID int, parentID int64) ([]DBFile, error) {
 
-// 		    );
+	result := []DBFile{}
 
-// 		C
-// 	*/
-// }
+	query := `
+		SELECT 
+			id, volume_id, parent_id, name, type, size, ctime
+		FROM files
+		WHERE volume_id = ? AND parent_id = ?
+		;
+	`
 
-// func (m *MVS) GetChildFiles(parentID string) {
-// 	/*
-// 			CREATE TABLE "files" (
-// 		        "id"            INTEGER PRIMARY KEY AUTOINCREMENT,
-// 		        "volume_id"     INTEGER NOT NULL,
-// 		        "uuid"          VARCHAR(64),
-// 		        "parent_id"     VARCHAR(64),
-// 		        "name"          VARCHAR(64) NOT NULL,
-// 		        "type"          INTEGER NOT NULL,
-// 		        "rights"        INTEGER,
-// 		        "sowner"        VARCHAR(64),
-// 		        "sgroup"        VARCHAR(64),
-// 		        "ctime"         INTEGER,
-// 		        "atime"         INTEGER,
-// 		        "mtime"         INTEGER,
-// 		        "category"      INTEGER,
-// 		        "description"   TEXT,
-// 		        "size"          INTEGER
+	rows, err := m.db.Query(query, volID, parentID)
+	if err != nil {
+		return result, err
+	}
+	defer rows.Close()
 
-// 		    );
+	for rows.Next() {
+		var model DBFile
 
-// 		C
-// 	*/
-// }
+		var ctime int64 // timestamp
+
+		err := rows.Scan(&model.ID, &model.VolumeID, &model.ParentID, &model.Name, &model.FType, &model.Size, &ctime)
+		if err != nil {
+			return result, err
+		}
+
+		model.CTime = time.Unix(ctime, 0)
+
+		result = append(result, model)
+
+	}
+
+	if err = rows.Err(); err != nil {
+		return result, nil
+	}
+	return result, nil
+}

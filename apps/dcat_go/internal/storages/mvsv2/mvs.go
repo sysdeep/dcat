@@ -7,6 +7,9 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+const VERSION = "5"
+const ROOT_PARENT_ID = 0
+
 // TODO
 // MVSv2 - multi volume sqlite storage
 type MVSv2 struct {
@@ -21,10 +24,13 @@ func NewMVSv2(filePath string) (*MVSv2, error) {
 		return nil, err
 	}
 
-	return &MVSv2{
+	mvs := MVSv2{
 		FilePath: filePath,
 		db:       db,
-	}, nil
+	}
+
+	err = mvs.seedSystem()
+	return &mvs, err
 }
 
 func initDB(dbPath string) (*sql.DB, error) {
@@ -79,6 +85,8 @@ const INIT_DB_SQL = `
         "key"       VARCHAR(64) PRIMARY KEY,
         "value"     VARCHAR(64)
     ) WITHOUT ROWID;
+
+	
 `
 
 // TODO
