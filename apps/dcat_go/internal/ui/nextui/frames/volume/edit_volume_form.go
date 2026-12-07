@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image/color"
 	"log/slog"
+	"path/filepath"
 	"sync/atomic"
 
 	"gioui.org/layout"
@@ -81,11 +82,27 @@ func NewEditVolumeForm(th *material.Theme, isNew bool, ex *explorer.Explorer,
 	return &evf
 }
 
+func (ev *EditVolumeForm) GetModel() nextapp.VolumeDescription {
+	return nextapp.VolumeDescription{
+		Icon:        ev.iconId,
+		Name:        ev.nameEditor.Text(),
+		ScanPath:    ev.scanPathEditor.Text(),
+		Description: ev.descriptionEditor.Text(),
+
+		//
+		// Created: ,
+		// FilePath: ,
+	}
+}
+
 func (ev *EditVolumeForm) Layout(gtx layout.Context) layout.Dimensions {
 
 	// если горутина положила новый путь — обновляем Editor в основном потоке
 	if p := ev.pendingScanPath.Swap(nil); p != nil {
-		ev.scanPathEditor.SetText(*p)
+		scanPath := *p
+		volName := filepath.Base(scanPath)
+		ev.scanPathEditor.SetText(scanPath)
+		ev.nameEditor.SetText(volName)
 	}
 
 	if ev.openScanPathBtn.Clicked(gtx) {
@@ -199,17 +216,4 @@ func (ev *EditVolumeForm) iconsLayout(gtx layout.Context) layout.Dimensions {
 		})
 
 	})
-}
-
-func (ev *EditVolumeForm) GetModel() nextapp.VolumeDescription {
-	return nextapp.VolumeDescription{
-		Icon:        ev.iconId,
-		Name:        ev.nameEditor.Text(),
-		ScanPath:    ev.scanPathEditor.Text(),
-		Description: ev.descriptionEditor.Text(),
-
-		//
-		// Created: ,
-		// FilePath: ,
-	}
 }

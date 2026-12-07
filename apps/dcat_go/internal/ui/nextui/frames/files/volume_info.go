@@ -32,7 +32,7 @@ func (vi *VolumeInfo) Layout(gtx C) D {
 	}
 
 	if vi.deleteVolumeBtn.Clicked(gtx) {
-		// vi.appState.RemoveVolume(vi.appState.CurrentVolume.Description)
+		vi.appState.RemoveVolume(vi.appState.CurrentVolume.ID)
 		gtx.Execute(op.InvalidateCmd{})
 		return layout.Dimensions{}
 	}

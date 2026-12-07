@@ -2,8 +2,8 @@ package nextapp
 
 import (
 	"dcat/internal/storages/mvsv2"
-	"fmt"
 	"log/slog"
+	"time"
 )
 
 type NextApp struct {
@@ -49,8 +49,6 @@ func (app *NextApp) ReadVolumes() ([]VolumeDescription, error) {
 		result = append(result, appVol)
 	}
 
-	fmt.Println(result)
-
 	return result, nil
 }
 
@@ -70,10 +68,71 @@ func (app *NextApp) GetVolumeFiles(volID int, parentID int64) ([]FileRecord, err
 }
 
 func (app *NextApp) RemoveVolume(volID int) error {
-	// TODO
-	return nil
+	return app.mvs.RemoveVolume(volID)
 }
 
-// func (app *NextApp) WriteVolume(filePath string, vol Volume) error {
-// 	return WriteVolumeFile(filePath, vol)
-// }
+// TODO: сканирование должно происходить тут в явном виде, а наверх надо передать канал событий
+func (app *NextApp) CreateVolume(vol VolumeDescription, files []FileRecord) error {
+
+	dbVol := toDBVolume(vol)
+	volId, err := app.mvs.CreateVolume(dbVol)
+	if err != nil {
+		return err
+	}
+
+	dbFiles := make([]mvsv2.DBFile, 0)
+	for _, fr := range files {
+		ff := toDBFile(fr)
+		ff.VolumeID = volId
+		dbFiles = append(dbFiles, ff)
+	}
+
+	err = app.mvs.InsertMany(dbFiles)
+	return err
+}
+
+func (app *NextApp) CreateVolumeV2(vol VolumeDescription) chan error {
+	app.log.Debug("CreateVolumeV2: " + vol.ScanPath)
+
+	resultChannel := make(chan error)
+
+	go func() {
+		time.Sleep(time.Second * 10)
+		app.log.Debug("run in goroutine: " + vol.ScanPath)
+
+		defer close(resultChannel)
+
+		// scan files
+		app.log.Debug("scanning...")
+		files, err := Scan(vol.ScanPath)
+		if err != nil {
+			resultChannel <- err
+			return
+		}
+
+		// write
+		app.log.Debug("writing...")
+		dbVol := toDBVolume(vol)
+		volId, err := app.mvs.CreateVolume(dbVol)
+		if err != nil {
+			resultChannel <- err
+			return
+		}
+
+		dbFiles := make([]mvsv2.DBFile, 0)
+		for _, fr := range files {
+			ff := toDBFile(fr)
+			ff.VolumeID = volId
+			dbFiles = append(dbFiles, ff)
+		}
+
+		err = app.mvs.InsertMany(dbFiles)
+		if err != nil {
+			resultChannel <- err
+			return
+		}
+		app.log.Debug("done")
+	}()
+
+	return resultChannel
+}

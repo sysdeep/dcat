@@ -24,6 +24,9 @@ type AppState struct {
 	CurrentFiles  []nextapp.FileRecord // тек. отображаемые
 	StackFiles    []nextapp.FileRecord // поход в глубину
 
+	// components state
+	STAddVolumeState *AddVolumeState
+
 	// add
 	uiCtrl UIController
 }
@@ -72,13 +75,13 @@ func (as *AppState) ReadVolume(vd nextapp.VolumeDescription) error {
 }
 
 // TODO
-func (as *AppState) RemoveVolume(vd nextapp.VolumeDescription) error {
-	// if err := as.app.RemoveVolume(vd.FilePath); err != nil {
-	// 	return err
-	// }
-	// if err := as.ReadVolumes(); err != nil {
-	// 	return err
-	// }
+func (as *AppState) RemoveVolume(volID int) error {
+	if err := as.app.RemoveVolume(volID); err != nil {
+		return err
+	}
+	if err := as.ReadVolumes(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -189,6 +192,10 @@ func (as *AppState) GetStorageInfo() string {
 }
 
 func (as *AppState) ShowAddVolumeModal() {
+
+	// TODO: experiment
+	as.STAddVolumeState = NewAddVolumeState()
+
 	as.uiCtrl.ShowAddVolumeModal()
 }
 

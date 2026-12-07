@@ -3,6 +3,8 @@ package volume
 import (
 	"dcat/internal/app/nextapp"
 	"dcat/internal/ui/nextui/appstate"
+	"fmt"
+	"time"
 )
 
 type CloseModalCb func()
@@ -30,35 +32,36 @@ func (evs VolumeService) RefreshAndClose() {
 	evs.closeModalCb()
 }
 
+// NOTE: не здорово что мы вызываем потроха приложения тут,
+// лучше сделать более простой интерфейс который вернёт канал со статусом
+// NOTE: run in goroutine
+// MakeVolume
 func (evs VolumeService) MakeVolume(vd nextapp.VolumeDescription, ch chan interface{}) {
-	// ch <- ProcessStartMsg{}
+	ch <- ProcessStartMsg{}
 
-	// files, err := nextapp.Scan(vd.ScanPath)
+	files, err := nextapp.Scan(vd.ScanPath)
 
-	// if err != nil {
-	// 	fmt.Println(err)
-	// 	ch <- ProcessErrorMsg{Error: err}
-	// 	return
-	// }
+	if err != nil {
+		fmt.Println(err)
+		ch <- ProcessErrorMsg{Error: err}
+		return
+	}
 
-	// vd.Created = time.Now()
+	vd.Created = time.Now()
 
-	// TODO: имя может быть невалидным для файловой системы
-	// targetFileName := fmt.Sprintf("%s.gz", vd.Name)
-	// targetFilePath := path.Join(evs.app.StoragePath, targetFileName)
-	// writeModel := nextapp.Volume{
-	// 	Description: vd,
-	// 	Records:     files,
-	// }
+	err = evs.app.CreateVolume(vd, files)
 
-	// err = nextapp.WriteVolumeFile(targetFilePath, writeModel)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// 	ch <- ProcessErrorMsg{Error: err}
-	// 	return
-	// }
+	if err != nil {
+		fmt.Println(err)
+		ch <- ProcessErrorMsg{Error: err}
+		return
+	}
 
-	// ch <- ProcessEndMsg{}
+	ch <- ProcessEndMsg{}
+}
+
+func (evs VolumeService) MakeVolumeV2(vd nextapp.VolumeDescription) chan error {
+	return evs.app.CreateVolumeV2(vd)
 }
 
 func (evs VolumeService) UpdateVolume(vd nextapp.VolumeDescription, ch chan interface{}) {

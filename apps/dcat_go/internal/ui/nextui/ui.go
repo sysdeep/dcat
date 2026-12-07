@@ -115,6 +115,10 @@ func (ui *UI) Run(w *app.Window) error {
 
 func (ui *UI) Layout(gtx layout.Context) layout.Dimensions {
 
+	// if ui.appState.STAddVolumeState != nil {
+	// 	fmt.Println("need show add volume modal")
+	// }
+
 	// main layer
 	var mms = make([]layout.StackChild, 0)
 	mms = append(mms, layout.Stacked(ui.mainUI.Layout))

@@ -101,3 +101,25 @@ func fromDBFile(fr mvsv2.DBFile) FileRecord {
 		CTime:    fr.CTime,
 	}
 }
+
+func toDBVolume(vd VolumeDescription) mvsv2.DBVolume {
+	return mvsv2.DBVolume{
+		ID:          vd.ID,
+		Created:     vd.Created,
+		VType:       vd.Icon,
+		Name:        vd.Name,
+		ScanPath:    vd.ScanPath,
+		Description: vd.Description,
+	}
+}
+
+func toDBFile(fr FileRecord) mvsv2.DBFile {
+	return mvsv2.DBFile{
+		ID:       fr.ID,
+		ParentID: fr.ParentID,
+		Name:     fr.Name,
+		Size:     fr.Size,
+		FType:    fr.FType,
+		CTime:    fr.CTime,
+	}
+}

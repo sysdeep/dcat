@@ -37,7 +37,7 @@ type AddVolumeModal struct {
 
 	currentProcess         string
 	currentProcessingState int
-	processingError        atomic.Pointer[ProcessErrorMsg]
+	processingError        atomic.Pointer[error]
 }
 
 func NewAddVolumeModal(th *material.Theme, service VolumeService, ex *explorer.Explorer, log *slog.Logger) *AddVolumeModal {
@@ -66,9 +66,10 @@ func (avm *AddVolumeModal) bodyLayout(gtx layout.Context) layout.Dimensions {
 
 func (avm *AddVolumeModal) footerLayout(gtx layout.Context) layout.Dimensions {
 	errMsg := ""
-	if avm.processingError.Load() != nil {
-		errMsg = avm.processingError.Load().Error.Error()
-	}
+	// TODO
+	// if avm.processingError.Load() != nil {
+	// 	errMsg = avm.processingError.Load().Error()
+	// }
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle, Spacing: layout.SpaceStart, Gap: 10}.Layout(gtx,
 		layout.Rigid(material.Body1(avm.th, errMsg).Layout),
 		layout.Rigid(material.Body1(avm.th, avm.currentProcess).Layout),
@@ -113,32 +114,44 @@ func (avm *AddVolumeModal) Layout(gtx layout.Context) layout.Dimensions {
 
 func (avm *AddVolumeModal) startScanning(gtx layout.Context, vd nextapp.VolumeDescription) {
 
-	avm.currentProcessingState = ProcessingNone
+	avm.log.Debug("startScanning: " + vd.ScanPath)
 
-	ch := make(chan interface{})
+	avm.currentProcessingState = ProcessingStarted
 
+	ch := avm.service.MakeVolumeV2(vd)
+
+	// TODO: как то не очень красиво, но работает, подумать над упрощением
 	go func() {
 		for {
 			msg := <-ch
 
-			switch v := msg.(type) {
-			case ProcessStartMsg:
-				avm.currentProcessingState = ProcessingStarted
-			case ProcessEndMsg:
-				avm.currentProcessingState = ProcessingFinished
-				close(ch)
-				return
-			case ProcessErrorMsg:
+			if msg != nil {
+				avm.log.Error("startScanning error: " + msg.Error())
 				avm.currentProcessingState = ProcessingError
-				avm.processingError.Store(&v)
-				close(ch)
-				return
+				// avm.processingError.Store(&msg)
+				break
+			} else {
+				avm.currentProcessingState = ProcessingFinished
+				break
 			}
 
-			gtx.Execute(op.InvalidateCmd{})
+			// switch v := msg.(type) {
+			// case ProcessStartMsg:
+			// 	avm.currentProcessingState = ProcessingStarted
+			// case ProcessEndMsg:
+			// 	avm.currentProcessingState = ProcessingFinished
+			// 	close(ch)
+			// 	return
+			// case ProcessErrorMsg:
+			// 	avm.currentProcessingState = ProcessingError
+			// 	avm.processingError.Store(&v)
+			// 	close(ch)
+			// 	return
+			// }
 
 		}
+		gtx.Execute(op.InvalidateCmd{})
 	}()
 
-	go avm.service.MakeVolume(vd, ch)
+	// go avm.service.MakeVolume(vd, ch)
 }

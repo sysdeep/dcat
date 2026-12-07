@@ -1,6 +1,9 @@
 package mvsv2
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 func (m *MVSv2) GetVolumes() ([]DBVolume, error) {
 
@@ -23,14 +26,19 @@ func (m *MVSv2) GetVolumes() ([]DBVolume, error) {
 
 		var created int64
 		var updated int64
+		var description sql.NullString
 
-		err := rows.Scan(&model.ID, &model.Name, &model.ScanPath, &created, &updated, &model.VType, &model.Description)
+		err := rows.Scan(&model.ID, &model.Name, &model.ScanPath, &created, &updated, &model.VType, &description)
 		if err != nil {
 			return result, err
 		}
 
 		model.Created = time.Unix(created, 0)
 		model.Updated = time.Unix(updated, 0)
+
+		if description.Valid {
+			model.Description = description.String
+		}
 
 		result = append(result, model)
 
