@@ -28,8 +28,9 @@ type UI struct {
 	w     *app.Window
 	theme *material.Theme
 
-	appState *appstate.AppState
-	app      *nextapp.NextApp
+	appState    *appstate.AppState
+	asyncWorker *appstate.AsyncWorker
+	app         *nextapp.NextApp
 
 	// components
 	mainLayout *layout.Flex
@@ -54,8 +55,10 @@ func NewUI(w *app.Window, app *nextapp.NextApp, log *slog.Logger) *UI {
 		expl:       explorer.NewExplorer(w),
 	}
 
-	appState := appstate.NewAppState(app, &ui, log)
+	asyncWorker := appstate.NewAsyncWorker(w)
+	appState := appstate.NewAppState(app, &ui, asyncWorker, log)
 	ui.appState = appState
+	ui.asyncWorker = asyncWorker
 	ui.mainUI = newMainUI(th, appState)
 
 	return &ui
@@ -74,6 +77,9 @@ func (ui *UI) Run(w *app.Window) error {
 
 	// listen for events happening on the window.
 	for {
+
+		ui.asyncWorker.DrainUI()
+
 		// detect the type of the event.
 		switch e := w.Event().(type) {
 		// this is sent when the application should re-render.

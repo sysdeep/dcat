@@ -29,6 +29,22 @@ func NewToolbar(th *material.Theme, appState *appstate.AppState) *Toolbar {
 
 func (tb *Toolbar) Layout(gtx C) D {
 
+	// NOTE: experiment
+	// работает) но надо структуру продумать
+	// if tb.btnReadVolumes.Clicked(gtx) {
+	// 	appstate.AsyncQuery(context.Background(), tb.appState,
+	// 		func(ctx context.Context, ast *appstate.AppState) ([]nextapp.VolumeDescription, error) {
+	// 			ast.ReadVolumes()
+	// 			time.Sleep(time.Second * 3)
+	// 			return []nextapp.VolumeDescription{}, nil
+	// 		},
+	// 		func(volumes []nextapp.VolumeDescription, err error) {
+	// 			fmt.Println("done get async volumes")
+	// 		},
+	// 	)
+	// }
+
+	// NOTE: wrk version
 	if tb.btnReadVolumes.Clicked(gtx) {
 		// TODO: error
 		tb.appState.ReadVolumes()

@@ -48,8 +48,8 @@ func NewFiles(th *material.Theme, appState *appstate.AppState) *Files {
 
 func (fls *Files) Layout(gtx C) D {
 
-	if len(fls.filesBtn) < len(fls.appState.CurrentFiles) {
-		need := len(fls.appState.CurrentFiles) - len(fls.filesBtn)
+	if len(fls.filesBtn) < len(fls.appState.Model.CurrentFiles) {
+		need := len(fls.appState.Model.CurrentFiles) - len(fls.filesBtn)
 		fls.filesBtn = append(fls.filesBtn, make([]widget.Clickable, need)...)
 	}
 
@@ -60,7 +60,7 @@ func (fls *Files) Layout(gtx C) D {
 			layout.Rigid(fls.navBar.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 
-				currentFiles := fls.appState.CurrentFiles
+				currentFiles := fls.appState.Model.CurrentFiles
 				// Вызываем макет
 				return fls.listView.Layout(gtx, len(currentFiles), func(gtx layout.Context, i int) layout.Dimensions {
 					return layout.UniformInset(2).Layout(gtx, func(gtx layout.Context) layout.Dimensions {

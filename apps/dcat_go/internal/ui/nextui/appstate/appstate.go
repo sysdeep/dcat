@@ -1,6 +1,7 @@
 package appstate
 
 import (
+	"context"
 	"dcat/internal/app/nextapp"
 	"dcat/internal/storages/mvsv2"
 	"fmt"
@@ -15,14 +16,12 @@ type UIController interface {
 }
 
 type AppState struct {
-	app *nextapp.NextApp
-	log *slog.Logger
+	app         *nextapp.NextApp
+	log         *slog.Logger
+	asyncWorker *AsyncWorker
 
 	// state
-	Volumes       []nextapp.VolumeDescription
-	CurrentVolume *nextapp.VolumeDescription
-	CurrentFiles  []nextapp.FileRecord // тек. отображаемые
-	StackFiles    []nextapp.FileRecord // поход в глубину
+	Model *AppStateModel
 
 	// components state
 	STAddVolumeState *AddVolumeState
@@ -31,50 +30,64 @@ type AppState struct {
 	uiCtrl UIController
 }
 
-func NewAppState(app *nextapp.NextApp, uiCtrl UIController, log *slog.Logger) *AppState {
+func NewAppState(app *nextapp.NextApp, uiCtrl UIController, asyncWorker *AsyncWorker, log *slog.Logger) *AppState {
 	return &AppState{
-		app:          app,
-		log:          log,
-		Volumes:      make([]nextapp.VolumeDescription, 0),
-		CurrentFiles: make([]nextapp.FileRecord, 0),
-		StackFiles:   make([]nextapp.FileRecord, 0),
+		app:         app,
+		log:         log,
+		asyncWorker: asyncWorker,
+		Model:       newAppStateModel(),
 
 		uiCtrl: uiCtrl,
 	}
 }
 
 func (as *AppState) ReadVolumes() error {
-	vls, err := as.app.ReadVolumes()
-	if err != nil {
-		return err
-	}
 
-	as.Volumes = vls
-	as.CurrentVolume = nil
-	as.CurrentFiles = make([]nextapp.FileRecord, 0)
-	as.StackFiles = make([]nextapp.FileRecord, 0)
+	// NOTE: experiment
+	// есть проблема - обновление вызывается, но не отображается до след. цикла
+	// подозрение - что вызов происходит не в layout а тут и после сохранения данных система не знает что надо обновиться
+	// а в layout - знает
+	AsyncQuery(context.Background(), as,
+		func(ctx context.Context, ast *AppState) ([]nextapp.VolumeDescription, error) {
+			vls, err := ast.app.ReadVolumes()
+			// time.Sleep(time.Second * 3)
+			return vls, err
+		},
+		func(volumes []nextapp.VolumeDescription, err error) {
+			fmt.Println("done get async volumes in as")
+
+			as.Model.SetVolumes(volumes)
+		},
+	)
+
+	// vls, err := as.app.ReadVolumes()
+	// if err != nil {
+	// 	return err
+	// }
+
+	// as.Volumes = vls
+	// as.CurrentVolume = nil
+	// as.CurrentFiles = make([]nextapp.FileRecord, 0)
+	// as.StackFiles = make([]nextapp.FileRecord, 0)
 
 	return nil
 }
 
 func (as *AppState) ReadVolume(vd nextapp.VolumeDescription) error {
+	as.log.Debug("ReadVolume: " + vd.Name)
 
-	as.CurrentVolume = &vd
-
-	files, err := as.getFiles(mvsv2.ROOT_PARENT_ID)
+	files, err := as.getFilesFull(vd.ID, mvsv2.ROOT_PARENT_ID)
 	if err != nil {
 		return err
 	}
 
-	as.CurrentFiles = files
-	as.StackFiles = make([]nextapp.FileRecord, 0)
+	fmt.Println(files)
 
-	// as.log.Debug(fmt.Sprintf("Read volume %s - %s s elapsed", vd.FilePath, time.Since(t1)))
+	as.Model.SetCurrentVolume(vd, files)
+
 	return nil
-
 }
 
-// TODO
 func (as *AppState) RemoveVolume(volID int) error {
 	if err := as.app.RemoveVolume(volID); err != nil {
 		return err
@@ -87,11 +100,17 @@ func (as *AppState) RemoveVolume(volID int) error {
 
 func (as *AppState) getFiles(parentID int64) ([]nextapp.FileRecord, error) {
 	result := make([]nextapp.FileRecord, 0)
-	if as.CurrentVolume == nil {
+	if as.Model.CurrentVolume == nil {
 		return result, fmt.Errorf("getFiles - no current volume")
 	}
 
-	result, err := as.app.GetVolumeFiles(as.CurrentVolume.ID, parentID)
+	return as.getFilesFull(as.Model.CurrentVolume.ID, parentID)
+}
+
+func (as *AppState) getFilesFull(volID int, parentID int64) ([]nextapp.FileRecord, error) {
+	result := make([]nextapp.FileRecord, 0)
+
+	result, err := as.app.GetVolumeFiles(volID, parentID)
 	if err != nil {
 		return result, err
 	}
@@ -126,24 +145,23 @@ func (as *AppState) getFiles(parentID int64) ([]nextapp.FileRecord, error) {
 }
 
 func (as *AppState) PushFolder(fr nextapp.FileRecord) error {
-	as.StackFiles = append(as.StackFiles, fr)
 
 	innerFiles, err := as.getFiles(fr.ID)
 	if err != nil {
 		return err
 	}
 
-	as.CurrentFiles = innerFiles
+	as.Model.PushFolder(fr, innerFiles)
 	return nil
 }
 
 func (as *AppState) PopFolder() error {
-	if len(as.StackFiles) > 0 {
-		as.StackFiles = as.StackFiles[0 : len(as.StackFiles)-1]
+	if len(as.Model.StackFiles) > 0 {
+		newStackFiles := as.Model.StackFiles[0 : len(as.Model.StackFiles)-1]
 
 		var needId int64 = mvsv2.ROOT_PARENT_ID // TODO: constant
-		if len(as.StackFiles) > 0 {
-			needId = as.StackFiles[len(as.StackFiles)-1].ID
+		if len(newStackFiles) > 0 {
+			needId = newStackFiles[len(newStackFiles)-1].ID
 		}
 
 		innerFiles, err := as.getFiles(needId)
@@ -151,7 +169,7 @@ func (as *AppState) PopFolder() error {
 			return err
 		}
 
-		as.CurrentFiles = innerFiles
+		as.Model.PopFolder(innerFiles)
 	}
 
 	return nil
@@ -163,18 +181,17 @@ func (as *AppState) DropStack() error {
 	if err != nil {
 		return err
 	}
-	as.CurrentFiles = startFiles
-	as.StackFiles = make([]nextapp.FileRecord, 0)
+	as.Model.DropStack(startFiles)
 
 	return nil
 }
 
 func (as *AppState) GoToStack(index int) error {
-	as.StackFiles = as.StackFiles[0 : index+1]
+	as.Model.StackFiles = as.Model.StackFiles[0 : index+1]
 
 	var needId int64 = 1 // TODO: constant
-	if len(as.StackFiles) > 0 {
-		needId = as.StackFiles[len(as.StackFiles)-1].ID
+	if len(as.Model.StackFiles) > 0 {
+		needId = as.Model.StackFiles[len(as.Model.StackFiles)-1].ID
 	}
 
 	startFiles, err := as.getFiles(needId) // 0 root, 1 - files in root
@@ -182,7 +199,7 @@ func (as *AppState) GoToStack(index int) error {
 		return err
 	}
 
-	as.CurrentFiles = startFiles
+	as.Model.SetCurrentFiles(startFiles)
 	return nil
 
 }

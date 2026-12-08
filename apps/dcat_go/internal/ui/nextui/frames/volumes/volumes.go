@@ -4,6 +4,7 @@ import (
 	"dcat/internal/app/nextapp"
 	"dcat/internal/ui/nextui/appstate"
 	"dcat/internal/ui/nextui/rc"
+	"fmt"
 
 	"gioui.org/layout"
 	"gioui.org/op/clip"
@@ -62,9 +63,10 @@ func NewVolumes(th *material.Theme, appState *appstate.AppState) *Volumes {
 }
 
 func (vms *Volumes) Layout(gtx C) D {
+	fmt.Println("volumes draw")
 
-	if len(vms.rowsBtn) < len(vms.appState.Volumes) {
-		need := len(vms.appState.Volumes) - len(vms.rowsBtn)
+	if len(vms.rowsBtn) < len(vms.appState.Model.Volumes) {
+		need := len(vms.appState.Model.Volumes) - len(vms.rowsBtn)
 		vms.rowsBtn = append(vms.rowsBtn, make([]widget.Clickable, need)...)
 	}
 
@@ -75,17 +77,17 @@ func (vms *Volumes) Layout(gtx C) D {
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 
 				// копируем чтобы по нему потом пройтись согласованно, иначе в промежутке состояние меняется
-				localVolumes := vms.appState.Volumes
+				localVolumes := vms.appState.Model.Volumes
 
 				// Вызываем макет
 				return vms.listView.Layout(gtx, len(localVolumes), func(gtx layout.Context, i int) layout.Dimensions {
 					return layout.UniformInset(2).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 
 						if vms.rowsBtn[i].Clicked(gtx) {
-							vms.onVolumeClicked(vms.appState.Volumes[i])
+							vms.onVolumeClicked(vms.appState.Model.Volumes[i])
 						}
 
-						return vms.rowLayout(gtx, vms.appState.Volumes[i], &vms.rowsBtn[i])
+						return vms.rowLayout(gtx, vms.appState.Model.Volumes[i], &vms.rowsBtn[i])
 					})
 				})
 			}),
@@ -105,7 +107,7 @@ func (vms *Volumes) rowLayout(gtx C, vd nextapp.VolumeDescription, btn *widget.C
 		img = rc.VolumeImagesMap[rc.VolumeUnknown]
 	}
 
-	isSelected := vms.appState.CurrentVolume != nil && vd.ID == vms.appState.CurrentVolume.ID
+	isSelected := vms.appState.Model.CurrentVolume != nil && vd.ID == vms.appState.Model.CurrentVolume.ID
 
 	return layout.Stack{}.Layout(gtx,
 		layout.Expanded(func(gtx layout.Context) layout.Dimensions {

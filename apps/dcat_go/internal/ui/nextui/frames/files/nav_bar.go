@@ -42,8 +42,8 @@ func (nb *NavBar) Layout(gtx C) D {
 		nb.appState.DropStack()
 	}
 
-	if len(nb.stackButtons) < len(nb.appState.StackFiles) {
-		need := len(nb.appState.StackFiles) - len(nb.stackButtons)
+	if len(nb.stackButtons) < len(nb.appState.Model.StackFiles) {
+		need := len(nb.appState.Model.StackFiles) - len(nb.stackButtons)
 		nb.stackButtons = append(nb.stackButtons, make([]widget.Clickable, need)...)
 	}
 
@@ -56,7 +56,7 @@ func (nb *NavBar) Layout(gtx C) D {
 		layout.Rigid(layout.Spacer{Width: defaultMargin}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 
-			stackItems := nb.appState.StackFiles
+			stackItems := nb.appState.Model.StackFiles
 
 			return nb.stackView.Layout(gtx, len(stackItems), func(gtx layout.Context, i int) layout.Dimensions {
 

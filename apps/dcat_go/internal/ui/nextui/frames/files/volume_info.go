@@ -27,18 +27,18 @@ func NewVolumeInfo(th *material.Theme, appState *appstate.AppState) *VolumeInfo 
 }
 
 func (vi *VolumeInfo) Layout(gtx C) D {
-	if vi.appState.CurrentVolume == nil {
+	if vi.appState.Model.CurrentVolume == nil {
 		return layout.Dimensions{}
 	}
 
 	if vi.deleteVolumeBtn.Clicked(gtx) {
-		vi.appState.RemoveVolume(vi.appState.CurrentVolume.ID)
+		vi.appState.RemoveVolume(vi.appState.Model.CurrentVolume.ID)
 		gtx.Execute(op.InvalidateCmd{})
 		return layout.Dimensions{}
 	}
 
 	if vi.editVolumeBtn.Clicked(gtx) {
-		// vi.appState.ShowEditVolumeModal(vi.appState.CurrentVolume.Description)
+		// vi.appState.ShowEditVolumeModal(vi.appState.Model.CurrentVolume.Description)
 	}
 
 	// return widget.Border{Color: color.NRGBA{R: 200, B: 200, G: 200, A: 250}, Width: unit.Dp(0.8), CornerRadius: unit.Dp(5)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -51,21 +51,21 @@ func (vi *VolumeInfo) Layout(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx)
-						// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("records: %d", len(vi.appState.CurrentVolume.Records))).Layout),
-						// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("file: %s", vi.appState.CurrentVolume.Description.FilePath)).Layout),
+						// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("records: %d", len(vi.appState.Model.CurrentVolume.Records))).Layout),
+						// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("file: %s", vi.appState.Model.CurrentVolume.Description.FilePath)).Layout),
 
 					}),
 					layout.Rigid(layout.Spacer{Width: defaultMargin}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(material.Body1(vi.th, fmt.Sprintf("created: %s", vi.appState.CurrentVolume.Created.String())).Layout),
-							// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("icon: %d", vi.appState.CurrentVolume.Description.Icon)).Layout),
+							layout.Rigid(material.Body1(vi.th, fmt.Sprintf("created: %s", vi.appState.Model.CurrentVolume.Created.String())).Layout),
+							// layout.Rigid(material.Body1(vi.th, fmt.Sprintf("icon: %d", vi.appState.Model.CurrentVolume.Description.Icon)).Layout),
 						)
 					}),
 					layout.Rigid(layout.Spacer{Width: defaultMargin}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(material.Body1(vi.th, fmt.Sprintf("scan path: %s", vi.appState.CurrentVolume.ScanPath)).Layout),
+							layout.Rigid(material.Body1(vi.th, fmt.Sprintf("scan path: %s", vi.appState.Model.CurrentVolume.ScanPath)).Layout),
 						)
 					}),
 					layout.Flexed(10, func(gtx layout.Context) layout.Dimensions {
