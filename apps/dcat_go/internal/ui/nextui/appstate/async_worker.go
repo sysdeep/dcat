@@ -1,8 +1,6 @@
 package appstate
 
 import (
-	"fmt"
-
 	"gioui.org/app"
 )
 
@@ -35,7 +33,7 @@ func (w *AsyncWorker) RunAsync(work func() func()) {
 		applyToUI := work() // выполняется в фоне (в акторе БД)
 		if applyToUI != nil {
 			w.uiEvents <- applyToUI // возвращается в поток Gio
-			fmt.Println("call invalidate")
+			// fmt.Println("call invalidate")
 			w.win.Invalidate()
 		}
 	}
@@ -43,7 +41,7 @@ func (w *AsyncWorker) RunAsync(work func() func()) {
 
 // DrainUI вызывается в главном цикле Gio перед отрисовкой кадра
 func (w *AsyncWorker) DrainUI() {
-	fmt.Println("call Drain")
+	// fmt.Println("call Drain")
 	var needRefresh bool
 	var inProcess bool
 	for {

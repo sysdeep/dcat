@@ -4,7 +4,6 @@ import (
 	"dcat/internal/app/nextapp"
 	"dcat/internal/ui/nextui/appstate"
 	"dcat/internal/ui/nextui/rc"
-	"fmt"
 
 	"gioui.org/layout"
 	"gioui.org/op/clip"
@@ -63,7 +62,6 @@ func NewVolumes(th *material.Theme, appState *appstate.AppState) *Volumes {
 }
 
 func (vms *Volumes) Layout(gtx C) D {
-	fmt.Println("volumes draw")
 
 	if len(vms.rowsBtn) < len(vms.appState.Model.Volumes) {
 		need := len(vms.appState.Model.Volumes) - len(vms.rowsBtn)

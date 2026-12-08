@@ -76,25 +76,42 @@ func (as *AppState) ReadVolumes() error {
 func (as *AppState) ReadVolume(vd nextapp.VolumeDescription) error {
 	as.log.Debug("ReadVolume: " + vd.Name)
 
-	files, err := as.getFilesFull(vd.ID, mvsv2.ROOT_PARENT_ID)
-	if err != nil {
-		return err
-	}
+	AsyncQuery(context.Background(), as,
+		func(ctx context.Context, ast *AppState) ([]nextapp.FileRecord, error) {
+			return as.getFilesFull(vd.ID, mvsv2.ROOT_PARENT_ID)
+		},
+		func(files []nextapp.FileRecord, err error) {
+			as.Model.SetCurrentVolume(vd, files)
+		},
+	)
 
-	fmt.Println(files)
+	// files, err := as.getFilesFull(vd.ID, mvsv2.ROOT_PARENT_ID)
+	// if err != nil {
+	// 	return err
+	// }
 
-	as.Model.SetCurrentVolume(vd, files)
+	// as.Model.SetCurrentVolume(vd, files)
 
 	return nil
 }
 
 func (as *AppState) RemoveVolume(volID int) error {
-	if err := as.app.RemoveVolume(volID); err != nil {
-		return err
-	}
-	if err := as.ReadVolumes(); err != nil {
-		return err
-	}
+
+	AsyncQuery(context.Background(), as,
+		func(ctx context.Context, ast *AppState) (any, error) {
+			return nil, as.app.RemoveVolume(volID)
+		},
+		func(_ any, err error) {
+			as.ReadVolumes()
+		},
+	)
+
+	// if err := as.app.RemoveVolume(volID); err != nil {
+	// 	return err
+	// }
+	// if err := as.ReadVolumes(); err != nil {
+	// 	return err
+	// }
 	return nil
 }
 
@@ -187,11 +204,11 @@ func (as *AppState) DropStack() error {
 }
 
 func (as *AppState) GoToStack(index int) error {
-	as.Model.StackFiles = as.Model.StackFiles[0 : index+1]
+	newStackFiles := as.Model.StackFiles[0 : index+1]
 
 	var needId int64 = 1 // TODO: constant
-	if len(as.Model.StackFiles) > 0 {
-		needId = as.Model.StackFiles[len(as.Model.StackFiles)-1].ID
+	if len(newStackFiles) > 0 {
+		needId = newStackFiles[len(newStackFiles)-1].ID
 	}
 
 	startFiles, err := as.getFiles(needId) // 0 root, 1 - files in root
@@ -199,7 +216,7 @@ func (as *AppState) GoToStack(index int) error {
 		return err
 	}
 
-	as.Model.SetCurrentFiles(startFiles)
+	as.Model.GoToStack(index, startFiles)
 	return nil
 
 }

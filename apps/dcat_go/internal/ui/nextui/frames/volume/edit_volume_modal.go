@@ -3,6 +3,7 @@ package volume
 import (
 	"dcat/internal/app/nextapp"
 	"dcat/internal/ui/nextui/components/modal"
+	vl "dcat/internal/ui/nextui/components/volume"
 	"log/slog"
 	"sync/atomic"
 
@@ -16,7 +17,7 @@ type EditVolumeModal struct {
 	th  *material.Theme
 	log *slog.Logger
 
-	form     *EditVolumeForm
+	form     *vl.EditVolumeForm
 	closeBtn widget.Clickable
 	saveBtn  widget.Clickable
 
@@ -37,7 +38,7 @@ func NewEditVolumeModal(th *material.Theme, service VolumeService, vd nextapp.Vo
 		log:       log,
 		service:   service,
 		initialVD: vd,
-		form:      NewEditVolumeForm(th, isNew, nil, vd, log),
+		form:      vl.NewEditVolumeForm(th, isNew, nil, vd, log),
 	}
 
 	modalComponent := modal.NewModal(th, evm.headerLayout, evm.bodyLayout, evm.footerLayout, evm.onClose)

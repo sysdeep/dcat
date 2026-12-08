@@ -145,6 +145,13 @@ func (ui *UI) Layout(gtx layout.Context) layout.Dimensions {
 }
 
 func (ui *UI) ShowAddVolumeModal() {
+
+	// TODO: continue
+	// NOTE: experiment
+	// newModal := addvol.NewAddVolume(ui.theme, ui.expl, ui.log)
+	// ui.modals = append(ui.modals, newModal)
+
+	// NOTE: working
 	s := volume.NewVolumeService(ui.app, ui.appState, ui.HideModal)
 	m := volume.NewAddVolumeModal(ui.theme, s, ui.expl, ui.log)
 	ui.modals = append(ui.modals, m)
