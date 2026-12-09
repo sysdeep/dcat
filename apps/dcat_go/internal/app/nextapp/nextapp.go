@@ -3,7 +3,6 @@ package nextapp
 import (
 	"dcat/internal/storages/mvsv2"
 	"log/slog"
-	"time"
 )
 
 type NextApp struct {
@@ -97,7 +96,6 @@ func (app *NextApp) CreateVolumeV2(vol VolumeDescription) chan error {
 	resultChannel := make(chan error)
 
 	go func() {
-		time.Sleep(time.Second * 10)
 		app.log.Debug("run in goroutine: " + vol.ScanPath)
 
 		defer close(resultChannel)
@@ -135,4 +133,38 @@ func (app *NextApp) CreateVolumeV2(vol VolumeDescription) chan error {
 	}()
 
 	return resultChannel
+}
+
+func (app *NextApp) CreateVolumeAsync(vol VolumeDescription) error {
+	app.log.Debug("CreateVolumeAsync: " + vol.ScanPath)
+
+	// scan files
+	app.log.Debug("scanning...")
+	files, err := Scan(vol.ScanPath)
+	if err != nil {
+		return err
+	}
+
+	// write
+	app.log.Debug("writing...")
+	dbVol := toDBVolume(vol)
+	volId, err := app.mvs.CreateVolume(dbVol)
+	if err != nil {
+		return err
+	}
+
+	dbFiles := make([]mvsv2.DBFile, 0)
+	for _, fr := range files {
+		ff := toDBFile(fr)
+		ff.VolumeID = volId
+		dbFiles = append(dbFiles, ff)
+	}
+
+	err = app.mvs.InsertMany(dbFiles)
+	if err != nil {
+		return err
+	}
+	app.log.Debug("done")
+
+	return nil
 }

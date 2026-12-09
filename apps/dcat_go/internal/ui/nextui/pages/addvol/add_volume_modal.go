@@ -2,10 +2,10 @@ package addvol
 
 import (
 	"dcat/internal/app/nextapp"
+	"dcat/internal/ui/nextui/async"
 	"dcat/internal/ui/nextui/components/modal"
 	"dcat/internal/ui/nextui/components/volume"
 	"log/slog"
-	"sync/atomic"
 
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -28,26 +28,30 @@ type AddVolumeModal struct {
 	th  *material.Theme
 	log *slog.Logger
 
-	form     *volume.EditVolumeForm
-	closeBtn widget.Clickable
-	saveBtn  widget.Clickable
-
+	// ui components
+	form           *volume.EditVolumeForm
+	closeBtn       widget.Clickable
+	saveBtn        widget.Clickable
 	modalComponent *modal.Modal
-
-	state *AddVolumeState
 
 	currentProcess         string
 	currentProcessingState int
-	processingError        atomic.Pointer[error]
+	processingError        error
+
+	onResult    func(bool)
+	asyncWorker *async.AsyncWorker
+	nextApp     *nextapp.NextApp
 }
 
-func newAddVolumeModal(th *material.Theme, state *AddVolumeState, ex *explorer.Explorer, log *slog.Logger) *AddVolumeModal {
+func NewAddVolumeModal(th *material.Theme, nextApp *nextapp.NextApp, ex *explorer.Explorer, onResult func(bool), asyncWorker *async.AsyncWorker, log *slog.Logger) *AddVolumeModal {
 	isNew := true
 	evm := AddVolumeModal{
-		th:    th,
-		log:   log,
-		state: state,
-		form:  volume.NewEditVolumeForm(th, isNew, ex, nextapp.VolumeDescription{}, log),
+		th:          th,
+		log:         log,
+		form:        volume.NewEditVolumeForm(th, isNew, ex, nextapp.VolumeDescription{}, log),
+		onResult:    onResult,
+		nextApp:     nextApp,
+		asyncWorker: asyncWorker,
 	}
 
 	modalComponent := modal.NewModal(th, evm.headerLayout, evm.bodyLayout, evm.footerLayout, evm.onClose)
@@ -67,10 +71,9 @@ func (avm *AddVolumeModal) bodyLayout(gtx layout.Context) layout.Dimensions {
 
 func (avm *AddVolumeModal) footerLayout(gtx layout.Context) layout.Dimensions {
 	errMsg := ""
-	// TODO
-	// if avm.processingError.Load() != nil {
-	// 	errMsg = avm.processingError.Load().Error()
-	// }
+	if avm.processingError != nil {
+		errMsg = avm.processingError.Error()
+	}
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle, Spacing: layout.SpaceStart, Gap: 10}.Layout(gtx,
 		layout.Rigid(material.Body1(avm.th, errMsg).Layout),
 		layout.Rigid(material.Body1(avm.th, avm.currentProcess).Layout),
@@ -80,7 +83,7 @@ func (avm *AddVolumeModal) footerLayout(gtx layout.Context) layout.Dimensions {
 }
 
 func (avm *AddVolumeModal) onClose() {
-	avm.state.CloseVolumeModal()
+	avm.onResult(false)
 }
 
 func (avm *AddVolumeModal) Layout(gtx layout.Context) layout.Dimensions {
@@ -94,14 +97,12 @@ func (avm *AddVolumeModal) Layout(gtx layout.Context) layout.Dimensions {
 		avm.currentProcess = ""
 	case ProcessingFinished:
 		avm.currentProcess = "finished"
-		avm.state.RefreshAndClose()
+		avm.onResult(true)
 	}
 
 	if avm.saveBtn.Clicked(gtx) {
-
 		model := avm.form.GetModel()
-		avm.startScanning(gtx, model)
-
+		avm.startScanningAsync(gtx, model)
 	}
 
 	if avm.closeBtn.Clicked(gtx) {
@@ -113,46 +114,24 @@ func (avm *AddVolumeModal) Layout(gtx layout.Context) layout.Dimensions {
 
 }
 
-func (avm *AddVolumeModal) startScanning(gtx layout.Context, vd nextapp.VolumeDescription) {
+func (avm *AddVolumeModal) startScanningAsync(gtx layout.Context, vd nextapp.VolumeDescription) {
+	avm.log.Info("AddVolumeModal - start scanning")
 
-	avm.log.Debug("startScanning: " + vd.ScanPath)
+	avm.asyncWorker.RunAsync(func() func() {
 
-	avm.currentProcessingState = ProcessingStarted
+		avm.processingError = nil
+		err := avm.nextApp.CreateVolumeAsync(vd)
 
-	ch := avm.state.MakeVolumeV2(vd)
-
-	// TODO: как то не очень красиво, но работает, подумать над упрощением
-	go func() {
-		for {
-			msg := <-ch
-
-			if msg != nil {
-				avm.log.Error("startScanning error: " + msg.Error())
+		return func() {
+			if err != nil {
 				avm.currentProcessingState = ProcessingError
-				// avm.processingError.Store(&msg)
-				break
+				avm.processingError = err
+				avm.log.Info("AddVolumeModal - error: " + err.Error())
 			} else {
 				avm.currentProcessingState = ProcessingFinished
-				break
 			}
-
-			// switch v := msg.(type) {
-			// case ProcessStartMsg:
-			// 	avm.currentProcessingState = ProcessingStarted
-			// case ProcessEndMsg:
-			// 	avm.currentProcessingState = ProcessingFinished
-			// 	close(ch)
-			// 	return
-			// case ProcessErrorMsg:
-			// 	avm.currentProcessingState = ProcessingError
-			// 	avm.processingError.Store(&v)
-			// 	close(ch)
-			// 	return
-			// }
-
+			avm.log.Info("AddVolumeModal - end scanning")
+			gtx.Execute(op.InvalidateCmd{})
 		}
-		gtx.Execute(op.InvalidateCmd{})
-	}()
-
-	// go avm.service.MakeVolume(vd, ch)
+	})
 }

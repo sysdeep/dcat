@@ -1,4 +1,4 @@
-package appstate
+package async
 
 import (
 	"gioui.org/app"

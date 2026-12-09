@@ -4,6 +4,7 @@ import (
 	"context"
 	"dcat/internal/app/nextapp"
 	"dcat/internal/storages/mvsv2"
+	"dcat/internal/ui/nextui/async"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -11,14 +12,15 @@ import (
 )
 
 type UIController interface {
-	ShowAddVolumeModal()
+	ShowAddVolumeModal(onResult func(bool)) // result true - refresh, false - cancel
+	// ShowAddVolumeModal()
 	ShowEditVolumeModal(vd nextapp.VolumeDescription)
 }
 
 type AppState struct {
 	app         *nextapp.NextApp
 	log         *slog.Logger
-	asyncWorker *AsyncWorker
+	asyncWorker *async.AsyncWorker
 
 	// state
 	Model *AppStateModel
@@ -30,7 +32,7 @@ type AppState struct {
 	uiCtrl UIController
 }
 
-func NewAppState(app *nextapp.NextApp, uiCtrl UIController, asyncWorker *AsyncWorker, log *slog.Logger) *AppState {
+func NewAppState(app *nextapp.NextApp, uiCtrl UIController, asyncWorker *async.AsyncWorker, log *slog.Logger) *AppState {
 	return &AppState{
 		app:         app,
 		log:         log,
@@ -54,7 +56,7 @@ func (as *AppState) ReadVolumes() error {
 			return vls, err
 		},
 		func(volumes []nextapp.VolumeDescription, err error) {
-			fmt.Println("done get async volumes in as")
+			// fmt.Println("done get async volumes in as")
 
 			as.Model.SetVolumes(volumes)
 		},
@@ -225,12 +227,12 @@ func (as *AppState) GetStorageInfo() string {
 	return as.app.StoragePath
 }
 
-func (as *AppState) ShowAddVolumeModal() {
+func (as *AppState) ShowAddVolumeModal(onResult func(bool)) {
 
 	// TODO: experiment
 	as.STAddVolumeState = NewAddVolumeState()
 
-	as.uiCtrl.ShowAddVolumeModal()
+	as.uiCtrl.ShowAddVolumeModal(onResult)
 }
 
 func (as *AppState) ShowEditVolumeModal(vd nextapp.VolumeDescription) {

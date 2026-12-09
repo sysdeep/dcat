@@ -51,7 +51,11 @@ func (tb *Toolbar) Layout(gtx C) D {
 	}
 
 	if tb.btnAddVolume.Clicked(gtx) {
-		tb.appState.ShowAddVolumeModal()
+		tb.appState.ShowAddVolumeModal(func(res bool) {
+			if res {
+				tb.appState.ReadVolumes()
+			}
+		})
 	}
 
 	// ic.Layout(gtx, tb.th.ContrastBg)

@@ -3,7 +3,9 @@ package nextui
 import (
 	"dcat/internal/app/nextapp"
 	"dcat/internal/ui/nextui/appstate"
+	"dcat/internal/ui/nextui/async"
 	"dcat/internal/ui/nextui/frames/volume"
+	"dcat/internal/ui/nextui/pages/addvol"
 	"log/slog"
 
 	"gioui.org/app"
@@ -29,7 +31,7 @@ type UI struct {
 	theme *material.Theme
 
 	appState    *appstate.AppState
-	asyncWorker *appstate.AsyncWorker
+	asyncWorker *async.AsyncWorker
 	app         *nextapp.NextApp
 
 	// components
@@ -55,7 +57,7 @@ func NewUI(w *app.Window, app *nextapp.NextApp, log *slog.Logger) *UI {
 		expl:       explorer.NewExplorer(w),
 	}
 
-	asyncWorker := appstate.NewAsyncWorker(w)
+	asyncWorker := async.NewAsyncWorker(w)
 	appState := appstate.NewAppState(app, &ui, asyncWorker, log)
 	ui.appState = appState
 	ui.asyncWorker = asyncWorker
@@ -144,17 +146,22 @@ func (ui *UI) Layout(gtx layout.Context) layout.Dimensions {
 
 }
 
-func (ui *UI) ShowAddVolumeModal() {
+func (ui *UI) ShowAddVolumeModal(onResult func(bool)) {
+
+	innerOnResult := func(r bool) {
+		ui.HideModal()
+		onResult(r)
+	}
 
 	// TODO: continue
 	// NOTE: experiment
-	// newModal := addvol.NewAddVolume(ui.theme, ui.expl, ui.log)
-	// ui.modals = append(ui.modals, newModal)
+	newModal := addvol.NewAddVolumeModal(ui.theme, ui.app, ui.expl, innerOnResult, ui.asyncWorker, ui.log)
+	ui.modals = append(ui.modals, newModal)
 
 	// NOTE: working
-	s := volume.NewVolumeService(ui.app, ui.appState, ui.HideModal)
-	m := volume.NewAddVolumeModal(ui.theme, s, ui.expl, ui.log)
-	ui.modals = append(ui.modals, m)
+	// s := volume.NewVolumeService(ui.app, ui.appState, ui.HideModal)
+	// m := volume.NewAddVolumeModal(ui.theme, s, ui.expl, ui.log)
+	// ui.modals = append(ui.modals, m)
 }
 
 func (ui *UI) ShowEditVolumeModal(vd nextapp.VolumeDescription) {
